@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pytest
+      - name: Tests (V1)
+        run: python -m pytest -q
+      - name: Tests (make100 V2)
+        working-directory: make100
+        run: python -m pytest -q
+      - name: Audit v2
+        working-directory: make100
+        run: python audit.py v2
