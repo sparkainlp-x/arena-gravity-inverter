@@ -1,0 +1,874 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (c) 2026 Jean-Francois Brisson (Spark AI NLP) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Arena Gravity Inverter — Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#04081a; --bg2:#08122e; --panel:rgba(13,24,56,.78); --panel2:rgba(9,17,42,.92);
+  --line:rgba(126,164,255,.22); --line-gold:rgba(232,184,75,.45);
+  --ink:#eef2ff; --muted:#a9b6d8; --faint:#7283ad;
+  --gold:#e8b84b; --gold2:#ffd97a; --cyan:#53d8fb; --blue:#4f7cff; --red:#ff6b7a; --green:#4ade9e;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); font-family:Manrope,system-ui,sans-serif;
+  background:
+    radial-gradient(1100px 620px at 82% -8%, rgba(79,124,255,.30), transparent 62%),
+    radial-gradient(900px 560px at 8% 12%, rgba(232,184,75,.14), transparent 58%),
+    radial-gradient(760px 700px at 50% 108%, rgba(83,216,251,.12), transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 46%,#030612);
+  min-height:100vh;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.55;
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 14%, #cfe4ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 34% 64%, #ffe9ad 50%, transparent 51%),
+    radial-gradient(1px 1px at 62% 42%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 72%, #cfe4ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 22% 88%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 48% 8%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 86% 36%, #ffe9ad 50%, transparent 51%);
+  background-size:640px 640px;
+}
+.wrap{position:relative; max-width:1180px; margin:0 auto; padding:0 20px 56px}
+a{color:var(--gold2)}
+button{font:inherit; cursor:pointer; min-height:44px}
+:focus-visible{outline:2px solid var(--gold2); outline-offset:2px; border-radius:8px}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:18px 0 6px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:12px; font-family:"IBM Plex Mono",monospace; font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; color:var(--muted)}
+.brand .orbit{width:34px;height:34px;flex:none}
+.brand b{color:var(--ink)}
+.top-actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.chip-btn{
+  background:rgba(13,24,56,.7); color:var(--ink); border:1px solid var(--line);
+  border-radius:999px; padding:9px 16px; font-size:.82rem; font-weight:700; letter-spacing:.04em;
+  text-decoration:none; display:inline-flex; align-items:center; min-height:44px;
+}
+.chip-btn:hover{border-color:var(--line-gold); color:var(--gold2)}
+
+/* ---------- hero ---------- */
+.hero{padding:34px 0 8px; text-align:left}
+.hero .fr{font-family:"IBM Plex Mono",monospace; color:var(--cyan); letter-spacing:.22em; text-transform:uppercase; font-size:.78rem; margin:0 0 14px}
+h1{
+  font-family:Cinzel,serif; font-weight:900; line-height:.98; margin:0;
+  font-size:clamp(2.5rem,7.2vw,5.2rem); letter-spacing:.01em;
+  background:linear-gradient(96deg,#fff 8%,var(--gold2) 46%,var(--gold) 62%,#fff3cf 92%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.hero p.lede{max-width:720px; color:var(--muted); font-size:clamp(1rem,2.4vw,1.16rem); line-height:1.65; margin:20px 0 0}
+.hero p.lede b{color:var(--ink)}
+.hero-stats{display:flex; gap:10px; flex-wrap:wrap; margin-top:24px}
+.hstat{border:1px solid var(--line); background:var(--panel); border-radius:14px; padding:12px 16px; min-width:132px}
+.hstat .n{font-family:"IBM Plex Mono",monospace; font-size:1.28rem; font-weight:600; color:var(--gold2)}
+.hstat .l{font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); margin-top:2px}
+
+/* ---------- game ---------- */
+.game{
+  margin-top:30px; display:grid; grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr); gap:18px; align-items:stretch;
+}
+.panel{
+  background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:0 24px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.arena-panel{padding:18px; display:flex; flex-direction:column}
+.arena-head{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px}
+.arena-head h2{font-family:Cinzel,serif; font-size:1.06rem; letter-spacing:.14em; margin:0; text-transform:uppercase}
+.scoreboard{display:flex; gap:16px; font-family:"IBM Plex Mono",monospace; font-size:.82rem; color:var(--muted)}
+.scoreboard b{color:var(--gold2); font-size:1rem}
+.arena-stage{position:relative; flex:1; display:flex; align-items:center; justify-content:center}
+canvas#arena{width:100%; max-width:560px; aspect-ratio:1/1; display:block; touch-action:manipulation}
+.row-flips{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px}
+.row-btn{
+  border-radius:14px; border:1px solid var(--line); background:rgba(8,15,38,.85); color:var(--ink);
+  padding:10px 8px; font-weight:800; font-size:.92rem; transition:border-color .15s, transform .1s;
+}
+.row-btn:active{transform:scale(.97)}
+.row-btn .sign{display:block; font-family:"IBM Plex Mono",monospace; font-size:1.5rem; line-height:1.1}
+.row-btn.pos{border-color:var(--line-gold)} .row-btn.pos .sign{color:var(--gold2)}
+.row-btn.neg{border-color:rgba(83,216,251,.5)} .row-btn.neg .sign{color:var(--cyan)}
+.row-btn small{display:block; color:var(--faint); font-weight:600; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; margin-top:2px}
+.arena-hint{color:var(--faint); font-size:.84rem; margin:12px 2px 0; line-height:1.5}
+.arena-hint kbd{font-family:"IBM Plex Mono",monospace; background:rgba(255,255,255,.08); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:0 6px; font-size:.78rem}
+
+.controls{padding:18px; display:flex; flex-direction:column; gap:16px}
+.ctl-label{font-size:.74rem; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); margin:0 0 8px; display:flex; justify-content:space-between; align-items:baseline}
+.ctl-label output{font-family:"IBM Plex Mono",monospace; color:var(--gold2); font-size:.95rem; letter-spacing:0}
+.seg{display:grid; gap:8px}
+.seg.two{grid-template-columns:1fr 1fr}
+.seg.three{grid-template-columns:1fr 1fr 1fr}
+.seg button{
+  background:rgba(8,15,38,.85); color:var(--muted); border:1px solid var(--line); border-radius:12px;
+  padding:9px 6px; font-weight:700; font-size:.88rem; line-height:1.25;
+}
+.seg button small{display:block; font-family:"IBM Plex Mono",monospace; font-weight:500; font-size:.72rem; color:var(--faint); margin-top:2px}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(232,184,75,.22),rgba(232,184,75,.10)); border-color:var(--gold); color:#fff}
+.seg button[aria-pressed="true"] small{color:var(--gold2)}
+input[type=range]{width:100%; accent-color:var(--gold); height:44px; margin:0; cursor:pointer}
+.range-ends{display:flex; justify-content:space-between; font-family:"IBM Plex Mono",monospace; font-size:.72rem; color:var(--faint); margin-top:-6px}
+
+.meters{display:grid; gap:12px; border-top:1px solid var(--line); padding-top:16px}
+.meter .m-head{display:flex; justify-content:space-between; align-items:baseline; font-size:.8rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+.meter .m-val{font-family:"IBM Plex Mono",monospace; font-size:1.15rem; color:#fff}
+.meter .m-note{font-size:.76rem; color:var(--faint); margin-top:2px}
+.bar{height:10px; border-radius:999px; background:rgba(255,255,255,.07); overflow:hidden; margin-top:6px; position:relative}
+.bar i{display:block; height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,var(--blue),var(--cyan)); transition:width .35s ease}
+.bar.gold i{background:linear-gradient(90deg,#b9822e,var(--gold),var(--gold2))}
+.bar.dual i{position:absolute; left:50%; background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.bar.dual i.neg{background:linear-gradient(90deg,var(--red),#ff9aa5)}
+
+.fire-row{display:flex; gap:10px; margin-top:auto}
+#fire{
+  flex:1; border:none; border-radius:14px; padding:16px;
+  font-family:Cinzel,serif; font-weight:900; letter-spacing:.22em; font-size:1.15rem; color:#241a02;
+  background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,#c9932f);
+  box-shadow:0 10px 30px rgba(232,184,75,.35), inset 0 1px 0 rgba(255,255,255,.65);
+  transition:transform .1s, box-shadow .2s;
+}
+#fire:hover{box-shadow:0 14px 38px rgba(232,184,75,.5), inset 0 1px 0 rgba(255,255,255,.65)}
+#fire:active{transform:scale(.98)}
+#reset{background:transparent; color:var(--muted); border:1px solid var(--line); border-radius:14px; padding:0 18px; font-weight:700}
+#reset:hover{color:#fff; border-color:var(--line-gold)}
+.result{
+  border:1px solid var(--line); border-radius:14px; padding:13px 15px; font-size:.94rem; line-height:1.55;
+  background:rgba(8,15,38,.7); color:var(--muted); min-height:52px;
+}
+.result b{color:#fff}
+.result.win{border-color:var(--gold); background:linear-gradient(180deg,rgba(232,184,75,.16),rgba(8,15,38,.7)); color:#ffeec2}
+.result .mono{font-family:"IBM Plex Mono",monospace; color:var(--gold2)}
+
+/* ---------- missions ---------- */
+section{margin-top:44px}
+.sec-head{display:flex; align-items:baseline; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:16px}
+.sec-head h2{font-family:Cinzel,serif; font-size:clamp(1.4rem,3.6vw,2rem); margin:0; letter-spacing:.04em}
+.sec-head p{color:var(--muted); margin:0; max-width:520px; line-height:1.55; font-size:.95rem}
+.missions{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px}
+.mission{
+  border:1px solid var(--line); border-radius:16px; padding:16px; background:var(--panel);
+  opacity:.55; position:relative;
+}
+.mission.active{opacity:1; border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 16px 40px rgba(0,0,0,.4)}
+.mission.done{opacity:1; border-color:rgba(74,222,158,.55)}
+.mission .m-num{font-family:"IBM Plex Mono",monospace; font-size:.74rem; letter-spacing:.18em; color:var(--faint); text-transform:uppercase; display:flex; justify-content:space-between}
+.mission .m-state{color:var(--faint)}
+.mission.active .m-state{color:var(--gold2)}
+.mission.done .m-state{color:var(--green)}
+.mission h3{margin:8px 0 6px; font-size:1.05rem}
+.mission p{margin:0; color:var(--muted); font-size:.9rem; line-height:1.55}
+.mission p .mono{font-family:"IBM Plex Mono",monospace; color:var(--gold2); font-size:.86em}
+
+/* ---------- laws ---------- */
+.laws{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px}
+.law{border:1px solid var(--line); border-radius:16px; padding:18px; background:var(--panel)}
+.law .big{font-family:"IBM Plex Mono",monospace; font-size:1.55rem; font-weight:600; color:var(--gold2); line-height:1.15}
+.law .big .vs{color:var(--faint); font-size:1rem}
+.law h3{margin:10px 0 6px; font-size:1rem}
+.law p{margin:0; color:var(--muted); font-size:.9rem; line-height:1.6}
+
+/* ---------- repo / limits / footer ---------- */
+.two-col{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+.card{border:1px solid var(--line); border-radius:var(--radius); padding:22px; background:var(--panel)}
+.card h2{font-family:Cinzel,serif; font-size:1.25rem; margin:0 0 10px; letter-spacing:.04em}
+.card p{color:var(--muted); line-height:1.65; margin:0 0 12px; font-size:.95rem}
+.card p b{color:var(--ink)}
+.clone{
+  display:flex; gap:8px; align-items:stretch; margin:14px 0;
+}
+.clone code{
+  flex:1; font-family:"IBM Plex Mono",monospace; font-size:.8rem; line-height:1.5; color:#cfe0ff;
+  background:#050b22; border:1px solid var(--line); border-radius:12px; padding:12px 14px; overflow-wrap:anywhere;
+}
+.clone button{background:rgba(232,184,75,.14); color:var(--gold2); border:1px solid var(--line-gold); border-radius:12px; padding:0 16px; font-weight:800; font-size:.85rem}
+.link-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:6px}
+.limits ul{margin:0; padding-left:1.15em; color:var(--muted); line-height:1.7; font-size:.95rem}
+.limits li::marker{color:var(--gold)}
+.limits b{color:var(--ink)}
+footer{
+  margin-top:52px; border-top:1px solid var(--line); padding-top:22px;
+  display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;
+  color:var(--faint); font-size:.88rem; line-height:1.6;
+}
+footer .sig{font-family:Cinzel,serif; letter-spacing:.1em; color:var(--muted); text-transform:uppercase; font-size:.82rem}
+footer a{color:var(--muted)}
+
+@media (max-width:900px){
+  .game{grid-template-columns:1fr}
+  .two-col{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .wrap{padding:0 14px 44px}
+  .seg.three{grid-template-columns:1fr 1fr 1fr}
+  .seg button{font-size:.8rem}
+  .scoreboard{gap:10px; font-size:.76rem}
+  .hstat{min-width:calc(50% - 6px); flex:1}
+  .clone{flex-direction:column}
+  .clone button{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .bar i{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <svg class="orbit" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="4.5" fill="#e8b84b"/>
+        <ellipse cx="20" cy="20" rx="17" ry="7" fill="none" stroke="#53d8fb" stroke-width="1.6" transform="rotate(-24 20 20)"/>
+        <ellipse cx="20" cy="20" rx="17" ry="7" fill="none" stroke="#e8b84b" stroke-width="1.6" opacity=".75" transform="rotate(38 20 20)"/>
+        <circle cx="34" cy="12" r="2.4" fill="#53d8fb"/>
+      </svg>
+      <span><b>Arena Gravity Inverter</b> · classical toy</span>
+    </div>
+    <div class="top-actions">
+      <button class="chip-btn" id="soundBtn" aria-pressed="true">Sound: on</button>
+      <a class="chip-btn" href="https://github.com/sparkainlp-x/arena-gravity-inverter" target="_blank" rel="noopener">GitHub repo ↗</a>
+    </div>
+  </div>
+
+  <header class="hero">
+    <p class="fr">Inverse la gravité · Dirige l’onde</p>
+    <h1>Flip the middle.<br>Steer the wave.</h1>
+    <p class="lede">Nine arena loops in a <b>3 × 3 grid</b>, coupled by a gravity-proxy pull. Each row carries an
+      <b>inverter: + or −</b>. Set the signs, choose the flash interval, raise the coupling, aim the steering —
+      then <b>fire</b>. The arena answers with a peak and an asymmetry. Every law below was measured in the repo:
+      <b>V1 16/16 + 16/16</b>, <b>make100 V2 18/18 + 18/18</b>.</p>
+    <div class="hero-stats">
+      <div class="hstat"><div class="n">+ − + → 1.000</div><div class="l">Middle inverter peak</div></div>
+      <div class="hstat"><div class="n">+ + + → 0.111</div><div class="l">All-plus peak</div></div>
+      <div class="hstat"><div class="n">30° → 0.874</div><div class="l">Steering asymmetry</div></div>
+      <div class="hstat"><div class="n">0.978</div><div class="l">Prediction retention</div></div>
+    </div>
+  </header>
+
+  <!-- ================= GAME ================= -->
+  <div class="game" id="game">
+    <div class="panel arena-panel">
+      <div class="arena-head">
+        <h2>The Arena</h2>
+        <div class="scoreboard" aria-label="Score">
+          <span>SCORE <b id="sbScore">0</b></span>
+          <span>SHOTS <b id="sbShots">0</b></span>
+          <span>BEST PEAK <b id="sbBest">0.000</b></span>
+        </div>
+      </div>
+      <div class="arena-stage">
+        <canvas id="arena" width="1120" height="1120" role="img"
+          aria-label="3 by 3 grid of arena loops. Gold rows are plus, blue rows are minus. Tap a row to flip its inverter."></canvas>
+      </div>
+      <div class="row-flips" role="group" aria-label="Flip row inverters">
+        <button class="row-btn pos" data-row="0"><span class="sign">+</span>Row 1<small>tap to flip</small></button>
+        <button class="row-btn pos" data-row="1"><span class="sign">+</span>Row 2 · middle<small>tap to flip</small></button>
+        <button class="row-btn pos" data-row="2"><span class="sign">+</span>Row 3<small>tap to flip</small></button>
+      </div>
+      <p class="arena-hint">Tap a row on the arena (or keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>) to flip its inverter.
+        <kbd>Space</kbd> fires. Gold spins one way, blue the other — the middle row starts out of phase with its neighbours.</p>
+    </div>
+
+    <div class="panel controls">
+      <div>
+        <p class="ctl-label">Flash interval</p>
+        <div class="seg two" id="intervalSeg" role="group" aria-label="Flash interval">
+          <button data-val="period" aria-pressed="true">Period<small>full cycle</small></button>
+          <button data-val="half" aria-pressed="false">Half-period<small>phase flips</small></button>
+        </div>
+      </div>
+      <div>
+        <p class="ctl-label">Inverter schedule</p>
+        <div class="seg two" id="scheduleSeg" role="group" aria-label="Inverter schedule">
+          <button data-val="fixed" aria-pressed="true">Fixed<small>signs hold</small></button>
+          <button data-val="alternating" aria-pressed="false">Alternating +/−<small>flips each flash</small></button>
+        </div>
+      </div>
+      <div>
+        <p class="ctl-label"><span>Coupling K · gravity-proxy pull</span><output id="kOut">K = 1.2</output></p>
+        <input type="range" id="kSlider" min="-1" max="2" step="0.1" value="1.2" aria-label="Coupling K">
+        <div class="range-ends"><span>−1 repulsive</span><span>0 none</span><span>+2 locked</span></div>
+      </div>
+      <div>
+        <p class="ctl-label"><span>Steering angle</span><output id="steerOut">0°</output></p>
+        <input type="range" id="steerSlider" min="-60" max="60" step="1" value="0" aria-label="Steering angle in degrees">
+        <div class="range-ends"><span>−60°</span><span>0°</span><span>+60°</span></div>
+      </div>
+      <div>
+        <p class="ctl-label">Rotation trial</p>
+        <div class="seg three" id="rotationSeg" role="group" aria-label="Rotation trial">
+          <button data-val="off" aria-pressed="true">Off<small>D —</small></button>
+          <button data-val="static" aria-pressed="false">Static 120°<small>D −0.269</small></button>
+          <button data-val="sequential" aria-pressed="false">Sequential<small>D 0.622</small></button>
+        </div>
+      </div>
+      <div>
+        <p class="ctl-label">Delay handling</p>
+        <div class="seg three" id="delaySeg" role="group" aria-label="Delay handling">
+          <button data-val="static" aria-pressed="false">Static<small>0.252</small></button>
+          <button data-val="delayed" aria-pressed="true">Delayed<small>0.732</small></button>
+          <button data-val="predictive" aria-pressed="false">Predictive<small>0.978</small></button>
+        </div>
+      </div>
+
+      <div class="meters" aria-label="Live meters">
+        <div class="meter">
+          <div class="m-head"><span>Peak</span><span class="m-val" id="mPeak">0.111</span></div>
+          <div class="bar gold"><i id="barPeak"></i></div>
+          <div class="m-note" id="notePeak">All-plus: the middle row cancels its neighbours.</div>
+        </div>
+        <div class="meter">
+          <div class="m-head"><span>Asymmetry</span><span class="m-val" id="mAsym">0.000</span></div>
+          <div class="bar dual"><i id="barAsym"></i></div>
+          <div class="m-note">Forward–backward imbalance. At 30° steering and full peak: 0.874.</div>
+        </div>
+        <div class="meter">
+          <div class="m-head"><span>Coherence R</span><span class="m-val" id="mR">0.000</span></div>
+          <div class="bar"><i id="barR"></i></div>
+          <div class="m-note">Sync under coupling: 0.30 → 0.67 → 0.98. Repulsive coupling anti-syncs to 0.10.</div>
+        </div>
+        <div class="meter">
+          <div class="m-head"><span>Direction D · retention</span><span class="m-val" id="mD">—</span></div>
+          <div class="bar dual"><i id="barD"></i></div>
+          <div class="m-note" id="noteD">Pick a rotation trial: sequence in time beats static offsets.</div>
+        </div>
+      </div>
+
+      <div class="result" id="result" aria-live="polite">
+        <b>Mission 1 — The Middle Door.</b> Reach peak ≥ 0.950 and fire. One row is lying to you.
+      </div>
+
+      <div class="fire-row">
+        <button id="fire">⚡ FIRE</button>
+        <button id="reset">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MISSIONS ================= -->
+  <section aria-labelledby="missions-h">
+    <div class="sec-head">
+      <h2 id="missions-h">Seven missions, seven laws</h2>
+      <p>Each mission is one measured result from the repo. Configure the arena, fire, and the law either holds — or flips its sign.</p>
+    </div>
+    <div class="missions" id="missions"></div>
+  </section>
+
+  <!-- ================= LAWS ================= -->
+  <section aria-labelledby="laws-h">
+    <div class="sec-head">
+      <h2 id="laws-h">The measured laws</h2>
+      <p>Classical toy simulation, frozen claims, breaks kept. V1 <b>16/16 + 16/16</b> · make100 V2 <b>18/18 + 18/18</b>.</p>
+    </div>
+    <div class="laws">
+      <article class="law">
+        <div class="big">1.000 <span class="vs">vs</span> 0.111</div>
+        <h3>The middle inverter</h3>
+        <p>Flip only the middle row (+ − +) and the peak hits 1.000. All-plus (+ + +) manages 0.111 — position matters more than power.</p>
+      </article>
+      <article class="law">
+        <div class="big">Timing, not magic</div>
+        <h3>The inverter is a clock</h3>
+        <p>Alternating +/− rescues the half-period interval (peak back to 1.0) — and destroys the full period (0.0). Match the schedule to the interval, or lose everything.</p>
+      </article>
+      <article class="law">
+        <div class="big">Δ = 0.000</div>
+        <h3>The global-flip ghost</h3>
+        <p>Flip every row at once (+ − + → − + −) and nothing changes. Absolute polarity is invisible; only relative sign is real.</p>
+      </article>
+      <article class="law">
+        <div class="big">30° → 0.874</div>
+        <h3>Steering by phase</h3>
+        <p>A 30° phase gradient across the columns bends the output to asymmetry 0.874. Direction comes from the gradient, not from more power.</p>
+      </article>
+      <article class="law">
+        <div class="big">0.622 <span class="vs">vs</span> −0.269</div>
+        <h3>Sequence beats offset</h3>
+        <p>Sequential rotation gives direction D 0.622. Static 120° offsets give −0.269 — the beam runs backwards. Rotation must happen in time.</p>
+      </article>
+      <article class="law">
+        <div class="big">0.978 <span class="vs">vs</span> 0.732 <span class="vs">vs</span> 0.252</div>
+        <h3>Prediction pays the delay</h3>
+        <p>Predictive steering retains 0.978, delayed steering 0.732, static 0.252. Predicting the wave refunds the cost of waiting for it.</p>
+      </article>
+      <article class="law">
+        <div class="big">R 0.30 → 0.98</div>
+        <h3>The sign of coupling is a gate</h3>
+        <p>Attractive coupling syncs the loops (R 0.30 → 0.67 → 0.98) — coherence bought with diversity. Repulsive coupling anti-syncs to R 0.10.</p>
+      </article>
+      <article class="law">
+        <div class="big">Mismatch flips sign</div>
+        <h3>The matching law</h3>
+        <p>Every win is a match: schedule ↔ interval, prediction ↔ delay, gradient ↔ direction. Mismatch doesn’t lose a little — it reverses the result.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= REPO + LIMITS ================= -->
+  <section class="two-col">
+    <div class="card">
+      <h2>Run it. Break it.</h2>
+      <p>The full simulation, audits and frozen claims live in the open repo. Clone it, run the waves,
+        and try to break a law — <b>external replication is still zero</b>, and the first clean run gets named.</p>
+      <div class="clone">
+        <code id="cloneCmd">git clone https://github.com/sparkainlp-x/arena-gravity-inverter</code>
+        <button id="copyBtn" type="button">Copy</button>
+      </div>
+      <div class="link-row">
+        <a class="chip-btn" href="https://github.com/sparkainlp-x/arena-gravity-inverter" target="_blank" rel="noopener">github.com/sparkainlp-x/arena-gravity-inverter ↗</a>
+        <a class="chip-btn" href="https://sparkainlpx.xyz" target="_blank" rel="noopener">sparkainlpx.xyz ↗</a>
+      </div>
+    </div>
+    <div class="card limits">
+      <h2>Honest limits</h2>
+      <ul>
+        <li><b>Classical toy simulation.</b> The “gravity” here is a coupling proxy between loops — not gravity, not spacetime.</li>
+        <li><b>Asymmetry is not thrust.</b> A bent output pattern in a toy model is not propulsion, and no propulsion is claimed.</li>
+        <li>The game’s meters are calibrated to the repo’s measured anchor points; the repo is the source of truth.</li>
+        <li>Breaks are kept, claims are frozen, and <b>zero external replication</b> so far — that’s the invitation.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <div>
+      <div class="sig">Fredericton · Disability-led · AI for humanity</div>
+      <div>Everyone deserves a chance. No one left behind.</div>
+    </div>
+    <div>
+      <a href="https://github.com/sparkainlp-x/arena-gravity-inverter" target="_blank" rel="noopener">Arena Gravity Inverter repo</a> ·
+      <a href="https://sparkainlpx.xyz" target="_blank" rel="noopener">sparkainlpx.xyz</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- state ---------------- */
+var state = {
+  signs: [1,1,1],            // row inverters
+  interval: "period",        // period | half
+  schedule: "fixed",         // fixed | alternating
+  K: 1.2,                    // coupling
+  steer: 0,                  // degrees
+  rotation: "off",           // off | static | sequential
+  delay: "delayed",          // static | delayed | predictive
+  score: 0, shots: 0, best: 0,
+  mission: 0, done: [false,false,false,false,false,false,false],
+  flashAt: -1e9, flashPeak: 0
+};
+var BASE = [1,-1,1];         // middle row starts out of phase
+var RETENTION = { static:0.252, delayed:0.732, predictive:0.978 };
+var DVAL = { static:-0.269, sequential:0.622 };
+
+var MISSIONS = [
+  { name:"The Middle Door", text:"Reach peak ≥ <span class='mono'>0.950</span> and fire. One row is lying to you.",
+    hint:"All-plus peaks at 0.111. The middle row is out of phase — flip it (+ − +) and raise coupling.",
+    check:function(m){ return m.peak >= 0.950; } },
+  { name:"Half-Period Rescue", text:"Set the interval to <span class='mono'>half-period</span>, rescue it, fire at peak ≥ <span class='mono'>0.800</span>.",
+    hint:"At half-period the phase flips every flash. Only an alternating +/− schedule keeps up.",
+    check:function(m){ return state.interval==="half" && state.schedule==="alternating" && m.peak >= 0.800; } },
+  { name:"The Period Trap", text:"Back to <span class='mono'>period</span> interval, fire at peak ≥ <span class='mono'>0.800</span> — without falling into the trap.",
+    hint:"Alternating at full period cancels to 0.0. The rescue becomes the trap: hold the signs fixed.",
+    check:function(m){ return state.interval==="period" && state.schedule==="fixed" && m.peak >= 0.800; } },
+  { name:"Steer 30°", text:"Aim the steering near <span class='mono'>30°</span> and fire with asymmetry ≥ <span class='mono'>0.750</span>.",
+    hint:"Direction comes from the phase gradient. Full peak first (+ − +), then steer to about 30°.",
+    check:function(m){ return Math.abs(state.steer) >= 24 && Math.abs(state.steer) <= 38 && Math.abs(m.asym) >= 0.750; } },
+  { name:"The Global-Flip Ghost", text:"Flip <span class='mono'>every</span> row (− + −) and fire at peak ≥ <span class='mono'>0.950</span>.",
+    hint:"Absolute polarity is invisible. − + − must peak exactly like + − +: difference 0.000.",
+    check:function(m){ return state.signs[0]===-1 && state.signs[1]===1 && state.signs[2]===-1 && m.peak >= 0.950; } },
+  { name:"Sequence, Not Offset", text:"Run a rotation trial and fire with direction D ≥ <span class='mono'>0.550</span>.",
+    hint:"Static 120° offsets run the beam backwards (D −0.269). Rotation must be sequential in time (D 0.622).",
+    check:function(m){ return state.rotation==="sequential" && m.D >= 0.550; } },
+  { name:"Prediction Pays", text:"Handle the delay the smart way: retention ≥ <span class='mono'>0.950</span>, peak ≥ <span class='mono'>0.800</span>, fire.",
+    hint:"Static retains 0.252, delayed 0.732. Prediction retains 0.978 — it refunds the delay.",
+    check:function(m){ return state.delay==="predictive" && m.retention >= 0.950 && m.peak >= 0.800; } }
+];
+
+/* ---------------- model (calibrated to repo anchors) ---------------- */
+function coherence(K){
+  // anchors: K=-1 -> 0.10, 0 -> 0.30, 0.5 -> 0.67, 1.5 -> 0.98, 2 -> 0.99
+  var pts = [[-1,0.10],[0,0.30],[0.5,0.67],[1.5,0.98],[2,0.99]];
+  if (K <= pts[0][0]) return pts[0][1];
+  for (var i=1;i<pts.length;i++){
+    if (K <= pts[i][0]){
+      var a=pts[i-1], b=pts[i];
+      return a[1] + (b[1]-a[1]) * (K-a[0])/(b[0]-a[0]);
+    }
+  }
+  return 0.99;
+}
+function metrics(){
+  var amp = Math.abs((state.signs[0]*BASE[0] + state.signs[1]*BASE[1] + state.signs[2]*BASE[2]) / 3);
+  var spatial = amp*amp;                                   // +-+ -> 1, +++ -> 0.111
+  var matched = (state.interval==="period" && state.schedule==="fixed") ||
+                (state.interval==="half"   && state.schedule==="alternating");
+  var temporal = matched ? 1 : 0;                          // mismatch cancels exactly
+  var R = coherence(state.K);
+  var peak = spatial * temporal * Math.min(1, R/0.98);
+  var steerFactor = Math.max(-1, Math.min(1, Math.sin(2*state.steer*Math.PI/180) * 1.009)); // 30deg -> 0.874
+  var asym = peak * steerFactor;
+  var D = state.rotation==="off" ? null : DVAL[state.rotation] * Math.min(1, peak + 0.08);
+  return { peak:peak, asym:asym, R:R, D:D, retention:RETENTION[state.delay], matched:matched, spatial:spatial };
+}
+
+/* ---------------- sound ---------------- */
+var audio = null, soundOn = true;
+function ensureAudio(){
+  if (!audio){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audio = new AC();
+  }
+  if (audio && audio.state === "suspended") audio.resume();
+}
+function tone(freq, dur, type, gain, slideTo, delay){
+  if (!soundOn || !audio) return;
+  var t = audio.currentTime + (delay||0);
+  var o = audio.createOscillator(), g = audio.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t+dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain || 0.12, t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(audio.destination);
+  o.start(t); o.stop(t+dur+0.05);
+}
+function sndFlip(sign){ ensureAudio(); tone(sign>0?660:440, .16, "triangle", .10, sign>0?880:330); }
+function sndFire(peak){ ensureAudio(); tone(180, .55, "sawtooth", .05, 180+720*peak); tone(360, .5, "sine", .10, 360+1080*peak); }
+function sndWin(){ [523,659,784,1046].forEach(function(f,i){ tone(f,.34,"triangle",.12,null,i*.11); }); }
+function sndMiss(){ tone(220,.3,"sine",.09,160); }
+
+$("soundBtn").addEventListener("click", function(){
+  soundOn = !soundOn;
+  this.textContent = "Sound: " + (soundOn ? "on" : "off");
+  this.setAttribute("aria-pressed", String(soundOn));
+  if (soundOn){ ensureAudio(); tone(880,.15,"triangle",.08); }
+});
+
+/* ---------------- missions UI ---------------- */
+var missionsEl = $("missions");
+MISSIONS.forEach(function(m, i){
+  var d = document.createElement("article");
+  d.className = "mission"; d.id = "mission-"+i;
+  d.innerHTML = "<div class='m-num'><span>Mission "+(i+1)+" / 7</span><span class='m-state'></span></div>" +
+                "<h3></h3><p></p>";
+  d.querySelector("h3").textContent = m.name;
+  d.querySelector("p").innerHTML = m.text;
+  missionsEl.appendChild(d);
+});
+function paintMissions(){
+  MISSIONS.forEach(function(m, i){
+    var el = $("mission-"+i);
+    el.classList.toggle("done", state.done[i]);
+    el.classList.toggle("active", i === state.mission && !state.done[i]);
+    el.querySelector(".m-state").textContent =
+      state.done[i] ? "✓ law held" : (i === state.mission ? "● active" : "locked");
+  });
+}
+
+/* ---------------- controls ---------------- */
+function segWire(id, key, after){
+  var seg = $(id);
+  seg.addEventListener("click", function(e){
+    var btn = e.target.closest("button"); if (!btn) return;
+    ensureAudio();
+    Array.prototype.forEach.call(seg.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+    state[key] = btn.getAttribute("data-val");
+    tone(520,.1,"triangle",.06,700);
+    if (after) after();
+    refresh();
+  });
+}
+segWire("intervalSeg","interval");
+segWire("scheduleSeg","schedule");
+segWire("rotationSeg","rotation");
+segWire("delaySeg","delay");
+
+$("kSlider").addEventListener("input", function(){
+  state.K = parseFloat(this.value);
+  $("kOut").textContent = "K = " + state.K.toFixed(1);
+  refresh();
+});
+$("steerSlider").addEventListener("input", function(){
+  state.steer = parseInt(this.value,10);
+  $("steerOut").textContent = state.steer + "°";
+  refresh();
+});
+
+var rowBtns = Array.prototype.slice.call(document.querySelectorAll(".row-btn"));
+function flipRow(r){
+  ensureAudio();
+  state.signs[r] *= -1;
+  sndFlip(state.signs[r]);
+  refresh();
+}
+rowBtns.forEach(function(b){
+  b.addEventListener("click", function(){ flipRow(parseInt(b.getAttribute("data-row"),10)); });
+});
+document.addEventListener("keydown", function(e){
+  if (e.target.matches("input,textarea,select")) return;
+  if (e.key === "1" || e.key === "2" || e.key === "3") flipRow(parseInt(e.key,10)-1);
+  if (e.key === " " && !e.target.matches("button")){ e.preventDefault(); fire(); }
+});
+
+/* ---------------- refresh meters ---------------- */
+function fmt(x){ return (x<0?"−":"") + Math.abs(x).toFixed(3); }
+function dualBar(el, v){
+  var pct = Math.min(50, Math.abs(v)*50);
+  el.style.width = pct + "%";
+  el.style.left = v >= 0 ? "50%" : (50-pct) + "%";
+  el.classList.toggle("neg", v < 0);
+}
+function refresh(){
+  var m = metrics();
+  $("mPeak").textContent = fmt(m.peak);
+  $("barPeak").style.width = (m.peak*100) + "%";
+  $("mAsym").textContent = fmt(m.asym);
+  dualBar($("barAsym"), m.asym);
+  $("mR").textContent = fmt(m.R);
+  $("barR").style.width = (m.R*100) + "%";
+  if (m.D === null){
+    $("mD").textContent = "ret. " + fmt(m.retention);
+    dualBar($("barD"), m.retention);
+    $("noteD").textContent = "Retention under delay — static 0.252 · delayed 0.732 · predictive 0.978. Pick a rotation trial for D.";
+  } else {
+    $("mD").textContent = "D " + fmt(m.D);
+    dualBar($("barD"), m.D);
+    $("noteD").textContent = state.rotation==="sequential"
+      ? "Sequential rotation: D 0.622 at full peak. Sequence in time wins."
+      : "Static 120° offsets: D −0.269 — the beam runs backwards.";
+  }
+  var note;
+  if (!m.matched) note = "Schedule ↔ interval mismatch: flashes cancel exactly. Peak 0.000 — the sign flipped, not just the size.";
+  else if (m.spatial > 0.99) note = "Rows in phase (" + state.signs.map(function(s){return s>0?"+":"−";}).join(" ") + "): spatial peak 1.000 before coupling.";
+  else if (m.spatial < 0.12) note = "All rows aligned with the out-of-phase middle: spatial peak 0.111. Flip the middle.";
+  else note = "Partial alignment: spatial peak " + fmt(m.spatial) + ". Only + − + or − + − reach 1.000.";
+  if (m.matched && m.spatial > 0.99 && m.peak < 0.95) note += " Raise coupling K to lock coherence.";
+  $("notePeak").textContent = note;
+
+  rowBtns.forEach(function(b, i){
+    var s = state.signs[i];
+    b.classList.toggle("pos", s>0); b.classList.toggle("neg", s<0);
+    b.querySelector(".sign").textContent = s>0 ? "+" : "−";
+  });
+  $("sbScore").textContent = state.score;
+  $("sbShots").textContent = state.shots;
+  $("sbBest").textContent = fmt(state.best);
+  paintMissions();
+  if (reduced) draw(performance.now());
+}
+
+/* ---------------- fire ---------------- */
+function fire(){
+  ensureAudio();
+  var m = metrics();
+  state.shots++;
+  state.best = Math.max(state.best, m.peak);
+  state.flashAt = performance.now();
+  state.flashPeak = m.peak;
+  sndFire(m.peak);
+  var gained = Math.round(m.peak*100 + Math.abs(m.asym)*50);
+  var res = $("result");
+  var idx = state.mission;
+
+  if (idx < MISSIONS.length && MISSIONS[idx].check(m)){
+    state.done[idx] = true;
+    gained += 250;
+    state.score += gained;
+    sndWin();
+    state.mission++;
+    if (state.mission >= MISSIONS.length){
+      res.className = "result win";
+      res.innerHTML = "<b>🏆 Arena Master — 7/7 laws held.</b> Peak <span class='mono'>" + fmt(m.peak) +
+        "</span>, asymmetry <span class='mono'>" + fmt(m.asym) + "</span>. +" + gained + " pts. " +
+        "Now break one in the real repo — first clean external run gets named.";
+    } else {
+      var next = MISSIONS[state.mission];
+      res.className = "result win";
+      res.innerHTML = "<b>✓ Mission " + (idx+1) + " — " + MISSIONS[idx].name + ": law held.</b> Peak <span class='mono'>" +
+        fmt(m.peak) + "</span> · asymmetry <span class='mono'>" + fmt(m.asym) + "</span> · +" + gained + " pts.<br>" +
+        "<b>Next — " + next.name + ".</b> " + next.text.replace(/<[^>]+>/g,"");
+    }
+  } else {
+    state.score += gained;
+    sndMiss();
+    res.className = "result";
+    var cur = MISSIONS[Math.min(idx, MISSIONS.length-1)];
+    res.innerHTML = "Peak <span class='mono'>" + fmt(m.peak) + "</span> · asymmetry <span class='mono'>" + fmt(m.asym) +
+      "</span> · R <span class='mono'>" + fmt(m.R) + "</span> · +" + gained + " pts." +
+      (idx < MISSIONS.length ? "<br><b>" + cur.name + ":</b> " + cur.hint : "<br>Free play — every law held. Reset to run it again.");
+  }
+  refresh();
+}
+$("fire").addEventListener("click", fire);
+$("reset").addEventListener("click", function(){
+  state.signs = [1,1,1]; state.interval="period"; state.schedule="fixed";
+  state.K = 1.2; state.steer = 0; state.rotation="off"; state.delay="delayed";
+  state.score = 0; state.shots = 0; state.best = 0; state.mission = 0;
+  state.done = [false,false,false,false,false,false,false];
+  $("kSlider").value = "1.2"; $("kOut").textContent = "K = 1.2";
+  $("steerSlider").value = "0"; $("steerOut").textContent = "0°";
+  [["intervalSeg","period"],["scheduleSeg","fixed"],["rotationSeg","off"],["delaySeg","delayed"]].forEach(function(pair){
+    Array.prototype.forEach.call($(pair[0]).querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-val") === pair[1]));
+    });
+  });
+  var res = $("result");
+  res.className = "result";
+  res.innerHTML = "<b>Mission 1 — The Middle Door.</b> Reach peak ≥ 0.950 and fire. One row is lying to you.";
+  refresh();
+});
+
+/* ---------------- copy clone ---------------- */
+$("copyBtn").addEventListener("click", function(){
+  var btn = this, cmd = $("cloneCmd").textContent;
+  function done(){ btn.textContent = "Copied ✓"; setTimeout(function(){ btn.textContent = "Copy"; }, 1800); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(cmd).then(done, done);
+  } else {
+    var ta = document.createElement("textarea");
+    ta.value = cmd; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(ta); done();
+  }
+});
+
+/* ---------------- arena canvas ---------------- */
+var canvas = $("arena"), ctx = canvas.getContext("2d");
+canvas.addEventListener("click", function(e){
+  var r = canvas.getBoundingClientRect();
+  var y = (e.clientY - r.top) / r.height;
+  var row = Math.max(0, Math.min(2, Math.floor(y*3)));
+  flipRow(row);
+});
+
+function draw(now){
+  var W = canvas.width, H = canvas.height;
+  var m = metrics();
+  var t = reduced ? 0.6 : now/1000;
+  ctx.clearRect(0,0,W,H);
+
+  // backdrop glow by peak
+  var glow = ctx.createRadialGradient(W/2,H/2,60,W/2,H/2,W*0.62);
+  glow.addColorStop(0, "rgba(232,184,75," + (0.05 + m.peak*0.20) + ")");
+  glow.addColorStop(0.55, "rgba(79,124,255,0.10)");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0,0,W,H);
+
+  var pad = W*0.13, cell = (W - pad*2)/3;
+  var centers = [];
+  for (var r=0;r<3;r++) for (var c=0;c<3;c++)
+    centers.push({ x: pad + cell*(c+0.5), y: pad + cell*(r+0.5), r:r, c:c });
+
+  // coupling links
+  var linkA = Math.min(0.85, Math.abs(state.K)/2 * 0.9 + 0.06);
+  ctx.lineWidth = 3;
+  centers.forEach(function(a){
+    centers.forEach(function(b){
+      if (b.r===a.r && b.c===a.c+1 || b.c===a.c && b.r===a.r+1){
+        ctx.strokeStyle = state.K < 0
+          ? "rgba(255,107,122," + linkA + ")"
+          : "rgba(126,164,255," + linkA + ")";
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+      }
+    });
+  });
+
+  // flash pulse
+  var age = (now - state.flashAt)/1000;
+  if (age >= 0 && age < 1.1){
+    var rad = 40 + age * W * 0.55;
+    ctx.beginPath();
+    ctx.arc(W/2, H/2, rad, 0, Math.PI*2);
+    ctx.strokeStyle = "rgba(255,217,122," + Math.max(0,(1-age/1.1)) * (0.25 + state.flashPeak*0.65) + ")";
+    ctx.lineWidth = 6 + state.flashPeak*10;
+    ctx.stroke();
+  }
+
+  // loops
+  centers.forEach(function(p){
+    var sign = state.signs[p.r];
+    var col = sign > 0 ? "#e8b84b" : "#53d8fb";
+    var colSoft = sign > 0 ? "rgba(232,184,75," : "rgba(83,216,251,";
+    var R = cell*0.36;
+    // halo
+    var halo = ctx.createRadialGradient(p.x,p.y,R*0.2,p.x,p.y,R*1.5);
+    halo.addColorStop(0, colSoft + (0.16 + m.peak*0.22) + ")");
+    halo.addColorStop(1, colSoft + "0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(p.x,p.y,R*1.5,0,Math.PI*2); ctx.fill();
+    // ring
+    ctx.beginPath(); ctx.arc(p.x,p.y,R,0,Math.PI*2);
+    ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x,p.y,R*0.68,0,Math.PI*2);
+    ctx.strokeStyle = colSoft + "0.45)"; ctx.lineWidth = 3; ctx.stroke();
+    // orbiting phase dot: direction = sign, base phase flips on middle row, steering gradient per column
+    var phase = sign * t * 1.9 + (BASE[p.r] < 0 ? Math.PI : 0) + p.c * state.steer * Math.PI/180;
+    if (state.schedule === "alternating" && state.interval === "half") phase += Math.PI * Math.floor(t*1.2);
+    var dx = Math.cos(phase)*R, dy = Math.sin(phase)*R;
+    ctx.beginPath(); ctx.arc(p.x+dx, p.y+dy, 13, 0, Math.PI*2);
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x+dx, p.y+dy, 20, 0, Math.PI*2);
+    ctx.strokeStyle = colSoft + "0.8)"; ctx.lineWidth = 4; ctx.stroke();
+    // sign glyph
+    ctx.fillStyle = col;
+    ctx.font = "600 " + Math.round(cell*0.34) + "px 'IBM Plex Mono', monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(sign > 0 ? "+" : "−", p.x, p.y + 2);
+  });
+
+  // beam: asymmetry / D direction arrow along the bottom
+  var beam = m.D !== null && state.rotation !== "off" ? m.D : m.asym;
+  if (Math.abs(beam) > 0.02){
+    var dir = beam > 0 ? 1 : -1;
+    var len = Math.abs(beam) * W * 0.34;
+    var y0 = H - pad*0.52, x0 = W/2;
+    var grad = ctx.createLinearGradient(x0, y0, x0 + dir*len, y0);
+    grad.addColorStop(0, "rgba(255,217,122,0.15)");
+    grad.addColorStop(1, beam > 0 ? "rgba(255,217,122,0.95)" : "rgba(255,107,122,0.95)");
+    ctx.strokeStyle = grad; ctx.lineWidth = 9; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dir*len, y0); ctx.stroke();
+    ctx.fillStyle = beam > 0 ? "#ffd97a" : "#ff6b7a";
+    ctx.beginPath();
+    ctx.moveTo(x0 + dir*(len+26), y0);
+    ctx.lineTo(x0 + dir*len, y0 - 16);
+    ctx.lineTo(x0 + dir*len, y0 + 16);
+    ctx.closePath(); ctx.fill();
+    ctx.font = "500 30px 'IBM Plex Mono', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(beam > 0 ? "beam →" : "← beam backwards", W/2, y0 - 34);
+  } else {
+    ctx.fillStyle = "rgba(169,182,216,0.75)";
+    ctx.font = "500 30px 'IBM Plex Mono', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("no steering — output symmetric", W/2, H - pad*0.52);
+  }
+}
+function loop(now){ draw(now); if (!reduced) requestAnimationFrame(loop); }
+refresh();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

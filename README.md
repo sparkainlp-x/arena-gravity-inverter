@@ -9,6 +9,11 @@ Classical toy simulation only. "Gravity" = inverse-square phase-coupling proxy.
 No claim about nature, gravity, spacetime, or real propulsion.
 Breaks kept in the record. Zero external replication.
 
+## Play the game 🎮
+
+[Arena Gravity Inverter — Game](game.html) — flip the inverter, choose coupling
+and interval, steer the beam. Every choice is a matching law.
+
 ## Design
 
 3×3 arena grid, rows = 3 arena loops, flash loops with time intervals,
