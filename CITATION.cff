@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Jean-Francois Brisson (Spark AI NLP)
+cff-version: 1.2.0
+message: "If you use this classical toy simulation, please cite it as below."
+title: "Arena Gravity Inverter"
+abstract: "Classical toy simulation only. 3x3 arena grid, inverse-square phase coupling (gravity proxy), +/- polarity inverter, flash time intervals, momentum-flux proxy. No claim about nature, gravity, or real propulsion. Breaks kept, zero external replication."
+authors:
+  - family-names: "Brisson"
+    given-names: "Jean-Francois"
+    affiliation: "Spark AI NLP"
+license: AGPL-3.0-only
+version: "1.0.0"
+date-released: "2026-12-27"
+repository-code: "https://github.com/sparkainlp-x/arena-gravity-inverter"
+keywords:
+  - classical-simulation
+  - toy-model
+  - reproducibility
+  - synthetic-data
